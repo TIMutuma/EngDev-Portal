@@ -1,0 +1,1580 @@
+# EngiDocs Portal — Complete System Documentation
+
+> **Purpose**: This document provides everything needed to exactly duplicate the EngiDocs Portal from scratch. It covers architecture, UI design, integrations, and full feature functionality.
+
+---
+
+## 1. SYSTEM ARCHITECTURE
+
+### 1.1 Directory Structure
+
+```
+engidocs-portal/
+├── public/
+│   ├── favicon.ico
+│   └── assets/
+│       └── images/
+│           └── no_image.png                  # Fallback image for AppImage component
+│
+├── src/
+│   ├── app/                                  # Next.js App Router pages
+│   │   ├── layout.tsx                        # Root layout (HTML shell, global CSS, analytics scripts)
+│   │   ├── not-found.tsx                     # Global 404 page
+│   │   │
+│   │   ├── engineer-dashboard/               # Route: /engineer-dashboard (default redirect)
+│   │   │   ├── page.tsx
+│   │   │   └── components/
+│   │   │       ├── EngineerDashboardInteractive.tsx   # Main client orchestrator
+│   │   │       ├── ProjectCard.tsx
+│   │   │       ├── RecentDocumentCard.tsx
+│   │   │       ├── PendingReviewCard.tsx
+│   │   │       ├── QuickStatsCard.tsx
+│   │   │       ├── QuickUploadZone.tsx
+│   │   │       ├── ActivityFeedItem.tsx
+│   │   │       └── SearchBar.tsx
+│   │   │
+│   │   ├── upload-documents/                 # Route: /upload-documents
+│   │   │   ├── page.tsx
+│   │   │   └── components/
+│   │   │       ├── UploadDocumentsInteractive.tsx     # Main client orchestrator
+│   │   │       ├── UploadZone.tsx
+│   │   │       ├── FileUploadItem.tsx
+│   │   │       ├── ProjectSelector.tsx
+│   │   │       ├── MetadataPanel.tsx
+│   │   │       └── UploadSummary.tsx
+│   │   │
+│   │   ├── search-results/                   # Route: /search-results
+│   │   │   ├── page.tsx
+│   │   │   └── components/
+│   │   │       ├── SearchResultsInteractive.tsx
+│   │   │       ├── SearchBar.tsx
+│   │   │       ├── SearchFilters.tsx
+│   │   │       ├── SearchResultCard.tsx
+│   │   │       ├── SavedSearches.tsx
+│   │   │       └── BulkActions.tsx
+│   │   │
+│   │   ├── project-documents/                # Route: /project-documents
+│   │   │   ├── page.tsx
+│   │   │   └── components/
+│   │   │       ├── ProjectDocumentsInteractive.tsx
+│   │   │       ├── FolderTree.tsx
+│   │   │       ├── DocumentTable.tsx
+│   │   │       ├── DocumentToolbar.tsx
+│   │   │       ├── DocumentPreviewPanel.tsx
+│   │   │       └── UploadModal.tsx
+│   │   │
+│   │   ├── document-details/                 # Route: /document-details
+│   │   │   ├── page.tsx
+│   │   │   └── components/
+│   │   │       ├── DocumentDetailsInteractive.tsx
+│   │   │       ├── DocumentPreview.tsx
+│   │   │       ├── DocumentMetadata.tsx
+│   │   │       ├── VersionHistory.tsx
+│   │   │       ├── CommentThread.tsx
+│   │   │       ├── DocumentActions.tsx
+│   │   │       ├── RelatedDocuments.tsx
+│   │   │       └── ActiveViewers.tsx
+│   │   │
+│   │   └── user-management/                  # Route: /user-management
+│   │       ├── page.tsx
+│   │       └── components/
+│   │           ├── UserManagementInteractive.tsx
+│   │           ├── UserTableRow.tsx
+│   │           ├── UserFilters.tsx
+│   │           ├── CreateUserModal.tsx
+│   │           ├── BulkActionsBar.tsx
+│   │           └── ActivityMonitor.tsx
+│   │
+│   ├── components/
+│   │   ├── common/                           # Shared layout components
+│   │   │   ├── Header.tsx                    # Fixed top nav bar (used on all pages)
+│   │   │   ├── ProjectContextNav.tsx         # Sticky breadcrumb bar (below header)
+│   │   │   ├── NotificationCenter.tsx        # Slide-in notification panel
+│   │   │   └── UserRoleIndicator.tsx         # Role badge component
+│   │   └── ui/
+│   │       ├── AppIcon.tsx                   # HeroIcons wrapper (outline + solid)
+│   │       └── AppImage.tsx                  # Next.js Image wrapper with fallback
+│   │
+│   └── styles/
+│       ├── index.css                         # DO NOT MODIFY — global base styles
+│       └── tailwind.css                      # Tailwind directives + CSS variables
+│
+├── next.config.mjs                           # Next.js config (redirects, image domains, webpack)
+├── tailwind.config.js                        # Tailwind theme (colors, fonts, shadows, animations)
+├── tsconfig.json                             # TypeScript config
+├── postcss.config.js                         # PostCSS (autoprefixer)
+├── .eslintrc.json                            # ESLint config
+├── .prettierrc                               # Prettier config
+└── package.json                              # Dependencies and scripts
+```
+
+---
+
+### 1.2 Technology Stack
+
+| Layer | Technology | Version |
+|---|---|---|
+| Framework | Next.js | 14.2.0 |
+| UI Library | React | 18.2.0 |
+| Language | TypeScript | ^5.0.0 |
+| Styling | Tailwind CSS | 3.4.6 |
+| Icons | @heroicons/react | ^2.2.0 |
+| Charts | recharts | ^2.15.2 |
+| Typography plugin | @tailwindcss/typography | ^0.5.16 |
+| Forms plugin | @tailwindcss/forms | ^0.5.10 |
+| Animations plugin | tailwindcss-animate | ^1.0.7 |
+| Node.js | LTS | ≥18 |
+
+---
+
+### 1.3 All Dependencies (package.json)
+
+```json
+{
+  "name": "engidocs-portal",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 4028",
+    "build": "next build",
+    "start": "next dev -p 4028",
+    "lint": "next lint",
+    "lint:fix": "next lint --fix",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css,md,json}\"",
+    "serve": "next start",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dhiwise/component-tagger": "^1.0.10",
+    "@heroicons/react": "^2.2.0",
+    "@tailwindcss/forms": "^0.5.10",
+    "@tailwindcss/typography": "^0.5.16",
+    "next": "14.2.0",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "recharts": "^2.15.2"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@netlify/plugin-nextjs": "^5.11.1",
+    "@types/node": "^20",
+    "@types/react": "18.2.45",
+    "@types/react-dom": "18.2.0",
+    "@typescript-eslint/eslint-plugin": "^8.29.0",
+    "@typescript-eslint/parser": "^8.29.0",
+    "autoprefixer": "10.4.2",
+    "eslint": "^9",
+    "eslint-config-next": "^15.2.4",
+    "eslint-config-prettier": "^10.1.1",
+    "eslint-plugin-prettier": "^5.2.6",
+    "postcss": "8.4.8",
+    "prettier": "^3.5.3",
+    "tailwindcss": "3.4.6",
+    "tailwindcss-animate": "^1.0.7",
+    "typescript": "^5"
+  }
+}
+```
+
+---
+
+### 1.4 Environment Variables
+
+No `.env` file is present. The application runs entirely with static/mock data and requires **no environment variables** for basic operation.
+
+If deploying to production with real backends, you would add:
+
+```env
+# Example future variables (not currently used)
+NEXT_PUBLIC_API_BASE_URL=https://your-api.com
+NEXT_PUBLIC_APP_URL=https://your-domain.com
+```
+
+---
+
+### 1.5 Build & Deployment Configuration
+
+#### next.config.mjs
+
+```js
+const nextConfig = {
+  productionBrowserSourceMaps: true,
+  distDir: process.env.DIST_DIR || '.next',
+  typescript: { ignoreBuildErrors: true },
+  eslint: { ignoreDuringBuilds: true },
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'images.pexels.com' },
+      { protocol: 'https', hostname: 'images.pixabay.com' },
+    ],
+  },
+  async redirects() {
+    return [
+      { source: '/', destination: '/engineer-dashboard', permanent: false },
+    ];
+  },
+  webpack(config, { dev }) {
+    // @dhiwise/component-tagger loader for JSX/TSX files
+    config.module.rules.push({
+      test: /\.(jsx|tsx)$/,
+      exclude: [/node_modules/],
+      use: [{ loader: '@dhiwise/component-tagger/nextLoader' }],
+    });
+    if (dev) {
+      config.watchOptions = { ignored: /* WATCH_IGNORED_PATHS env */ };
+    }
+    return config;
+  },
+};
+```
+
+**Key points:**
+- Root `/` redirects to `/engineer-dashboard` (non-permanent 302)
+- External images allowed from `unsplash.com`, `pexels.com`, `pixabay.com`
+- TypeScript and ESLint errors are suppressed during build
+- `@dhiwise/component-tagger` webpack loader applied to all `.tsx`/`.jsx` files
+
+#### tsconfig.json
+
+```json
+{
+  "compilerOptions": {
+    "target": "es5",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "paths": { "@/*": ["./src/*"] }
+  }
+}
+```
+
+**Path alias**: `@/` maps to `src/` — used throughout the codebase for all imports.
+
+---
+
+## 2. UI DESIGN
+
+### 2.1 Design System Overview
+
+The application uses a **professional engineering portal aesthetic** — clean, data-dense, and functional. The design language is corporate-blue with slate neutrals.
+
+---
+
+### 2.2 Color Scheme (CSS Custom Properties)
+
+Defined in `src/styles/tailwind.css` as CSS variables on `:root`:
+
+```css
+:root {
+  /* Primary — deep engineering blue */
+  --color-primary: #1E3A8A;           /* blue-900 */
+  --color-primary-foreground: #FFFFFF;
+
+  /* Secondary — slate gray */
+  --color-secondary: #475569;         /* slate-600 */
+  --color-secondary-foreground: #FFFFFF;
+
+  /* Accent — sky blue (interactive highlights) */
+  --color-accent: #0EA5E9;            /* sky-500 */
+  --color-accent-foreground: #FFFFFF;
+
+  /* Backgrounds */
+  --color-background: #F8FAFC;        /* slate-50 — page background */
+  --color-foreground: #0F172A;        /* slate-900 — primary text */
+  --color-card: #FFFFFF;              /* white — card surfaces */
+  --color-card-foreground: #0F172A;
+
+  /* Muted */
+  --color-muted: #F1F5F9;             /* slate-100 */
+  --color-muted-foreground: #64748B;  /* slate-500 */
+
+  /* Borders & Inputs */
+  --color-border: #E2E8F0;            /* slate-200 */
+  --color-input: #E2E8F0;
+  --color-ring: #0EA5E9;              /* focus ring = accent */
+
+  /* Status */
+  --color-success: #059669;           /* emerald-600 */
+  --color-warning: #D97706;           /* amber-600 */
+  --color-error: #DC2626;             /* red-600 */
+  --color-destructive: #DC2626;
+
+  /* Text */
+  --color-text-primary: #0F172A;
+  --color-text-secondary: #64748B;
+
+  /* Border radius */
+  --radius: 0.375rem;                 /* 6px */
+}
+```
+
+These variables are consumed in `tailwind.config.js` as semantic color tokens (`bg-primary`, `text-accent`, `border-border`, etc.).
+
+---
+
+### 2.3 Typography
+
+```css
+/* Google Fonts imported in tailwind.css */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&display=swap');
+```
+
+| Token | Font | Weights | Usage |
+|---|---|---|---|
+| `font-heading` | Inter | 400, 500, 600 | All headings (h1–h6) |
+| `font-body` | Inter | 400, 500, 600 | Body text, labels |
+| `font-caption` | Inter | 400 | Captions, metadata |
+| `font-mono` | JetBrains Mono | 400 | Code, version strings |
+
+**Font weight tokens**: `normal` (400), `medium` (500), `semibold` (600)
+
+**Heading sizes used in practice**:
+- Page titles: `text-3xl font-bold` (30px)
+- Section headers: `text-xl font-semibold` (20px)
+- Card titles: `text-lg font-semibold` (18px)
+- Sub-labels: `text-sm font-medium` (14px)
+- Captions/metadata: `text-xs` (12px)
+
+---
+
+### 2.4 Spacing System
+
+Standard Tailwind spacing scale (4px base unit) plus custom extensions:
+
+```js
+spacing: {
+  '18': '4.5rem',   // 72px
+  '88': '22rem',    // 352px
+}
+```
+
+Common patterns:
+- Page padding: `px-6 py-8`
+- Card padding: `p-6`
+- Section gaps: `gap-6`, `gap-8`
+- Component internal: `p-4`, `gap-3`, `gap-2`
+
+---
+
+### 2.5 Shadow / Elevation System
+
+```js
+boxShadow: {
+  'elevation-1': '0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06)',   // cards at rest
+  'elevation-2': '0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06)', // hover
+  'elevation-3': '0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05)', // modals/dropdowns
+}
+```
+
+---
+
+### 2.6 Border Radius
+
+```js
+borderRadius: {
+  lg: 'var(--radius)',              // 6px
+  md: 'calc(var(--radius) - 2px)', // 4px
+  sm: 'calc(var(--radius) - 4px)', // 2px
+}
+```
+
+Most cards and buttons use `rounded-lg` (6px) or `rounded-md` (4px).
+
+---
+
+### 2.7 Animations & Transitions
+
+```js
+transitionDuration: { '150': '150ms', '300': '300ms' }
+transitionTimingFunction: {
+  'ease-out': 'cubic-bezier(0, 0, 0.2, 1)',
+  'smooth': 'cubic-bezier(0.4, 0, 0.2, 1)',
+}
+keyframes: {
+  'accordion-down': { from: { height: '0' }, to: { height: 'var(--radix-accordion-content-height)' } },
+  'accordion-up': { from: { height: 'var(--radix-accordion-content-height)' }, to: { height: '0' } },
+}
+```
+
+**Common transition patterns**:
+- Hover state changes: `transition-all duration-150`
+- Color changes: `transition-colors duration-150`
+- Shadow on hover: `hover:shadow-elevation-2`
+- Drag-over scale: `scale-[1.02]` on UploadZone
+- Icon scale on drag: `scale-110`
+- Progress bars: `transition-all duration-300`
+- Spinning loader: `animate-spin` on ArrowPathIcon
+
+---
+
+### 2.8 Responsive Breakpoints
+
+Standard Tailwind breakpoints used:
+
+| Breakpoint | Width | Usage |
+|---|---|---|
+| `sm` | 640px | Mobile → small tablet transitions |
+| `lg` | 1024px | Single column → multi-column layouts |
+| `xl` | 1280px | Dashboard 2-col → 3-col grid |
+| `2xl` | 1400px | Container max-width cap |
+
+**Mobile vs Desktop differences**:
+- **Header**: Desktop shows full nav links; mobile shows hamburger → full-screen overlay menu
+- **Dashboard**: Mobile = single column; `lg:grid-cols-4` for stats; `xl:grid-cols-3` for main layout
+- **Upload**: `grid-cols-1` → `lg:grid-cols-3` (upload zone + sidebar)
+- **Project Documents**: Folder tree hidden on mobile (toggle button), document table full-width
+- **Search Results**: Filters sidebar hidden on mobile (toggle), results full-width
+- **Header height**: Fixed `h-16` (64px); all pages use `pt-16` to offset content
+
+---
+
+### 2.9 Page Layouts & Component Hierarchy
+
+#### Root Layout (`src/app/layout.tsx`)
+```
+<html lang="en">
+  <body>
+    {children}
+    <script> rocket-web.js (analytics)
+    <script> rocket-shot.js (screenshot)
+  </body>
+</html>
+```
+
+#### Engineer Dashboard (`/engineer-dashboard`)
+```
+<Header userRole="engineer" userName="John Smith" />
+<EngineerDashboardInteractive>
+  <div.min-h-screen.pt-16>
+    <div.max-w-[1600px]>
+      <h1> Engineer Dashboard
+      <div.grid.lg:grid-cols-4>          ← 4 QuickStatsCards
+      <SearchBar />
+      <div.grid.xl:grid-cols-3>
+        <div.xl:col-span-2>
+          <div.grid.lg:grid-cols-2>      ← ProjectCards (4)
+          <QuickUploadZone />
+        <div>                            ← Right sidebar
+          <RecentDocumentCard[]>
+          <PendingReviewCard[]>
+          <ActivityFeedItem[]>
+```
+
+#### Upload Documents (`/upload-documents`)
+```
+<Header />
+<UploadDocumentsInteractive>
+  <div.grid.lg:grid-cols-3>
+    <div.lg:col-span-2>
+      <UploadZone />
+      <FileUploadItem[]>               ← Upload queue
+    <div>                              ← Right sidebar
+      <ProjectSelector />
+      <MetadataPanel />
+      <UploadSummary />
+      <button> Upload Documents
+```
+
+#### Search Results (`/search-results`)
+```
+<Header />
+<ProjectContextNav breadcrumbs=[Dashboard > Search Results] />
+<SearchResultsInteractive>
+  <SearchBar />
+  <BulkActions />                      ← Appears when items selected
+  <div.grid.lg:grid-cols-4>
+    <div.lg:col-span-1>
+      <SavedSearches />
+      <SearchFilters />
+    <div.lg:col-span-3>
+      <SearchResultCard[]>
+      <Pagination>
+```
+
+#### Project Documents (`/project-documents`)
+```
+<Header />
+<ProjectContextNav breadcrumbs=[Dashboard > Projects] projectName currentFolder />
+<ProjectDocumentsInteractive>
+  <div.flex>
+    <FolderTree />                     ← Left sidebar (collapsible on mobile)
+    <div.flex-1>
+      <DocumentToolbar />
+      <DocumentTable />                ← or grid view
+      <DocumentPreviewPanel />         ← Right panel when doc selected
+  <UploadModal />                      ← Overlay when upload triggered
+```
+
+#### Document Details (`/document-details`)
+```
+<Header />
+<ProjectContextNav breadcrumbs=[Dashboard > Projects > Project > Doc] />
+<main.pt-32>
+  <ActiveViewers />
+  <div.grid.lg:grid-cols-3>
+    <div.lg:col-span-2>
+      <DocumentPreview />              ← 600px tall preview area
+      <CommentThread />
+    <div>                              ← Right sidebar
+      <DocumentActions />
+      <DocumentMetadata />
+      <VersionHistory />
+      <RelatedDocuments />
+```
+
+#### User Management (`/user-management`)
+```
+<Header userRole="admin" />
+<ProjectContextNav breadcrumbs=[Dashboard > User Management] />
+<UserManagementInteractive>
+  <UserFilters />
+  <BulkActionsBar />                   ← Appears when users selected
+  <table>
+    <UserTableRow[]>
+  <Pagination>
+  <CreateUserModal />                  ← Overlay
+  <ActivityMonitor />                  ← Slide-in panel
+```
+
+---
+
+### 2.10 Shared UI Components
+
+#### `AppIcon` (`src/components/ui/AppIcon.tsx`)
+```tsx
+interface IconProps {
+  name: string;           // HeroIcon name e.g. "DocumentIcon"
+  variant?: 'outline' | 'solid';  // default: 'outline'
+  size?: number;          // default: 24
+  className?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+}
+```
+- Wraps `@heroicons/react/24/outline` and `@heroicons/react/24/solid`
+- Falls back to `QuestionMarkCircleIcon` if icon name not found
+- Applies `cursor-pointer hover:opacity-80` when `onClick` provided
+- Applies `opacity-50 cursor-not-allowed` when `disabled`
+
+#### `AppImage` (`src/components/ui/AppImage.tsx`)
+```tsx
+interface AppImageProps {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+  className?: string;
+  priority?: boolean;
+  quality?: number;       // default: 75
+  fill?: boolean;
+  sizes?: string;
+  onClick?: () => void;
+  fallbackSrc?: string;   // default: '/assets/images/no_image.png'
+}
+```
+- External URLs (`http://`, `https://`) → renders `<img>` tag directly
+- Local paths (`/`, `./`, `data:`) → uses Next.js `<Image>` component
+- Loading state: `animate-pulse bg-gray-200` class applied
+- Error state: falls back to `fallbackSrc`
+
+---
+
+### 2.11 Header Component (`src/components/common/Header.tsx`)
+
+```tsx
+interface HeaderProps {
+  userRole?: string;   // 'engineer' | 'admin' | 'manager' | 'reviewer' | 'viewer'
+  userName?: string;
+}
+```
+
+**Primary navigation** (always visible for all roles):
+- Dashboard → `/engineer-dashboard`
+- Projects → `/project-documents`
+- Upload → `/upload-documents`
+- Search → `/search-results`
+
+**Secondary navigation** (role-gated, shown in "More" dropdown):
+- User Management → `/user-management` (roles: `admin`, `manager`)
+
+**Features**:
+- Fixed position `top-0 z-[1000]`
+- Active link: `bg-primary text-primary-foreground`
+- Notification bell with unread dot indicator
+- Notification dropdown (max-h-96 scrollable, 3 hardcoded notifications)
+- User avatar (initial letter) + name + role display
+- Mobile: hamburger → full-screen overlay nav
+
+---
+
+### 2.12 ProjectContextNav (`src/components/common/ProjectContextNav.tsx`)
+
+```tsx
+interface ProjectContextNavProps {
+  breadcrumbs: Array<{ label: string; path?: string }>;
+  projectName?: string;
+  currentFolder?: string;
+}
+```
+
+- Sticky at `top-16` (below header), `z-[900]`
+- Renders breadcrumb trail with `ChevronRightIcon` separators
+- Linked items use `<Link>`, current page is plain `<span>`
+- Optional right-side project/folder context (hidden on mobile)
+
+---
+
+## 3. INTEGRATION POINTS
+
+### 3.1 API Routes
+
+**There are no custom API routes** (`src/app/api/` does not exist). All data is **static mock data** defined inline within each Interactive component. The application is a fully client-rendered frontend prototype.
+
+---
+
+### 3.2 External Services / APIs Consumed
+
+| Service | Usage | Configuration |
+|---|---|---|
+| Google Fonts | Inter + JetBrains Mono fonts | CSS `@import` in `tailwind.css` |
+| Unsplash CDN | Document thumbnail images | Allowed in `next.config.mjs` remotePatterns |
+| img.rocket.new | AI-generated user avatars | External `<img>` tag (not Next.js Image) |
+| rocket.new analytics | `rocket-web.js` script | Injected in `layout.tsx` `<body>` |
+| rocket.new screenshot | `rocket-shot.js` script | Injected in `layout.tsx` `<body>` |
+
+**No authentication tokens, API keys, or backend calls are made at runtime.**
+
+---
+
+### 3.3 Database Schema
+
+**No database is connected.** All data is hardcoded mock data. Below is the implied schema based on the TypeScript interfaces used throughout the app:
+
+#### Users
+```typescript
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: 'admin' | 'manager' | 'engineer' | 'reviewer' | 'viewer';
+  department: string;
+  lastActivity: string;
+  status: 'active' | 'inactive' | 'suspended';
+  avatar: string;
+  avatarAlt: string;
+}
+```
+
+#### Projects
+```typescript
+interface Project {
+  id: string;
+  name: string;
+  description: string;
+  documentCount: number;
+  progress: number;          // 0–100
+  status: 'active' | 'review' | 'completed';
+  lastUpdated: string;
+  teamMembers: TeamMember[];
+  priority: 'high' | 'medium' | 'low';
+  unreadUpdates: number;
+}
+
+interface TeamMember {
+  id: string;
+  name: string;
+  avatar: string;
+  alt: string;
+  role: string;
+}
+```
+
+#### Documents
+```typescript
+interface Document {
+  id: string;
+  name: string;
+  type: 'pdf' | 'dwg' | 'dxf' | 'doc' | 'docx' | 'xls' | 'xlsx' | 'jpg' | 'jpeg' | 'png';
+  version: string;
+  lastModified: string;
+  author: string;
+  size: string;
+  status: 'approved' | 'pending' | 'draft' | 'rejected';
+  thumbnail: string;
+  thumbnailAlt: string;
+  isBeingEdited?: boolean;
+  editedBy?: string;
+  folderId: string;
+}
+
+interface DocumentMetadata extends Document {
+  tags: string[];
+  description: string;
+  versionHistory: Array<{
+    version: string;
+    date: string;
+    author: string;
+    changes: string;
+  }>;
+}
+```
+
+#### Folders
+```typescript
+interface Folder {
+  id: string;
+  name: string;
+  parentId: string | null;
+  children?: Folder[];
+  documentCount: number;
+}
+```
+
+#### Comments
+```typescript
+interface Comment {
+  id: string;
+  author: { name: string; role: string; avatar: string; alt: string; };
+  content: string;
+  timestamp: string;
+  replies: Comment[];
+  isResolved: boolean;
+}
+```
+
+#### Notifications
+```typescript
+interface Notification {
+  id: string;
+  type: 'comment' | 'approval' | 'update' | 'mention' | 'system';
+  title: string;
+  message: string;
+  timestamp: string;
+  read: boolean;
+  actionUrl?: string;
+  metadata?: { documentName?: string; userName?: string; projectName?: string; };
+}
+```
+
+#### Search Results
+```typescript
+interface SearchResult {
+  id: string;
+  title: string;
+  project: string;
+  fileType: string;
+  modifiedDate: string;
+  relevanceScore: number;   // 0.0–1.0
+  snippet: string;
+  author: string;
+  tags: string[];
+  fileSize: string;
+  projectPath: string;
+}
+```
+
+---
+
+### 3.4 Authentication Flow
+
+**No authentication system is implemented.** The `userRole` and `userName` are hardcoded props passed to `<Header>` in each page:
+
+```tsx
+// engineer-dashboard/page.tsx
+<Header userRole="engineer" userName="John Smith" />
+
+// user-management/page.tsx
+<Header userRole="admin" userName="Admin User" />
+
+// document-details/page.tsx
+<Header userRole="engineer" userName="Alex Thompson" />
+```
+
+Role-based access control is simulated in `Header.tsx`:
+```tsx
+const hasAccess = (item: NavigationItem) => {
+  if (!item.roles) return true;
+  return item.roles.includes(userRole);
+};
+// User Management link only shown for 'admin' and 'manager' roles
+```
+
+---
+
+### 3.5 File Upload Configuration
+
+Upload is **simulated** — no actual file storage backend. The upload flow:
+
+1. Files are validated client-side (format + size)
+2. `simulateUpload()` uses `setTimeout` loops to fake progress
+3. After "upload", router redirects to `/project-documents`
+
+**Accepted formats**: `.pdf`, `.dwg`, `.dxf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.jpg`, `.jpeg`, `.png`
+
+**Max file size**: 50MB per file (validated via `file.size / (1024 * 1024)`)
+
+---
+
+### 3.6 Third-Party Library Integration Points
+
+#### @heroicons/react
+```tsx
+// AppIcon.tsx — wraps both outline and solid sets
+import * as HeroIcons from '@heroicons/react/24/outline';
+import * as HeroIconsSolid from '@heroicons/react/24/solid';
+
+// Usage throughout app:
+<Icon name="DocumentIcon" size={20} className="text-primary" />
+<Icon name="CheckCircleIcon" size={16} variant="solid" className="text-success" />
+```
+
+#### recharts
+- Imported in package.json but **not actively used** in any current component. Available for future chart/graph features.
+
+#### @tailwindcss/forms
+- Provides base form element resets (inputs, selects, checkboxes)
+- Applied globally via Tailwind plugin
+
+#### @tailwindcss/typography
+- Available for `prose` class rich text rendering
+- Not actively used in current components
+
+#### @dhiwise/component-tagger
+- Development tool injected via webpack loader
+- Tags JSX/TSX components for the Rocket.new platform
+- No impact on production functionality
+
+---
+
+## 4. SYSTEM FUNCTIONALITY — COMPLETE ELABORATION
+
+### 4.1 Engineer Dashboard (`/engineer-dashboard`)
+
+#### Overview
+The default landing page. Displays a comprehensive overview of the engineer's workspace: stats, projects, recent documents, pending reviews, and activity feed.
+
+#### User Flow
+1. User visits `/` → immediately redirected to `/engineer-dashboard` (302)
+2. Page renders with `Header` (fixed top) + `EngineerDashboardInteractive`
+3. On mount, `isHydrated` state becomes `true` (hydration guard pattern)
+4. Full interactive UI renders with all data
+
+#### State Management
+```tsx
+// EngineerDashboardInteractive.tsx
+const [isHydrated, setIsHydrated] = useState(false);
+
+useEffect(() => {
+  setIsHydrated(true);  // Prevents SSR/client mismatch
+}, []);
+```
+
+All data (projects, documents, reviews, stats, activities) is defined as **const arrays** inside the component — no external state management library.
+
+#### Hydration Guard Pattern
+Used on all Interactive components to prevent SSR/hydration mismatches:
+```tsx
+if (!isHydrated) {
+  return <SkeletonUI />;  // Static skeleton shown during SSR
+}
+return <FullInteractiveUI />;  // Full UI after client hydration
+```
+
+#### Event Handlers
+```tsx
+// Search submission → navigate to search results
+const handleSearch = (query: string) => {
+  router.push(`/search-results?q=${encodeURIComponent(query)}`);
+};
+
+// Advanced search button → navigate to search results
+const handleAdvancedSearch = () => {
+  router.push('/search-results');
+};
+
+// Upload button → navigate to upload page
+const handleUploadClick = () => {
+  router.push('/upload-documents');
+};
+```
+
+#### QuickStatsCard Data
+4 stat cards displayed in `lg:grid-cols-4`:
+| Title | Value | Trend |
+|---|---|---|
+| Active Projects | 12 | up (+2) |
+| Documents Uploaded | 247 | up (+18) |
+| Pending Reviews | 8 | down (-3) |
+| Team Members | 34 | up (+5) |
+
+#### ProjectCard Component
+```tsx
+interface ProjectCardProps {
+  id: string;
+  name: string;
+  description: string;
+  documentCount: number;
+  progress: number;         // 0–100, renders as progress bar
+  status: 'active' | 'review' | 'completed';
+  lastUpdated: string;
+  teamMembers: TeamMember[];
+  priority: 'high' | 'medium' | 'low';
+  unreadUpdates: number;    // Shows red badge if > 0
+}
+```
+- Status colors: `active` = emerald, `review` = amber, `completed` = primary blue
+- Priority colors: `high` = error red, `medium` = warning amber, `low` = secondary
+- Team member avatars: stacked with `-space-x-2`, max 4 shown + overflow count
+- "View Project" button → `Link href="/project-documents?project={id}"`
+
+#### QuickUploadZone
+- Drag-and-drop zone with `dragCounter` ref to handle nested drag events
+- `dragCounter.current++` on `dragEnter`, `--` on `dragLeave`
+- Visual feedback: border changes to `border-primary`, background `bg-primary/5`, icon scales `scale-110`
+- Drop or click → calls `onUploadClick` → navigates to `/upload-documents`
+
+#### SearchBar (Dashboard)
+```tsx
+interface SearchBarProps {
+  onSearch: (query: string) => void;
+  onAdvancedSearch: () => void;
+}
+```
+- Controlled input with `searchQuery` state
+- Form `onSubmit` calls `onSearch(searchQuery)`
+- "Filters" button calls `onAdvancedSearch`
+
+---
+
+### 4.2 Upload Documents (`/upload-documents`)
+
+#### User Flow
+1. User clicks "Upload" in nav or "Quick Upload" on dashboard
+2. Drag files onto `UploadZone` or click "Browse Files"
+3. Files appear in upload queue with validation status
+4. Select project and destination folder (both required)
+5. Optionally add category, version, and tags in MetadataPanel
+6. Review UploadSummary (file count, valid/invalid, total size)
+7. Click "Upload Documents" → simulated upload with progress bars
+8. After completion → auto-redirect to `/project-documents`
+
+#### State Management
+```tsx
+const [files, setFiles] = useState<FileWithStatus[]>([]);
+const [selectedProject, setSelectedProject] = useState('');
+const [selectedFolder, setSelectedFolder] = useState('');
+const [tags, setTags] = useState<string[]>([]);
+const [category, setCategory] = useState('');
+const [version, setVersion] = useState('');
+const [isUploading, setIsUploading] = useState(false);
+const [showSuccess, setShowSuccess] = useState(false);
+```
+
+#### File Validation Logic
+```tsx
+const validateFile = (file: File): { isValid: boolean; message?: string } => {
+  const extension = '.' + file.name.split('.').pop()?.toLowerCase();
+  if (!acceptedFormats.includes(extension)) {
+    return { isValid: false, message: 'Invalid file format' };
+  }
+  const fileSizeMB = file.size / (1024 * 1024);
+  if (fileSizeMB > maxFileSize) {
+    return { isValid: false, message: `File size exceeds ${maxFileSize}MB` };
+  }
+  return { isValid: true };
+};
+```
+
+#### Simulated Upload
+```tsx
+const simulateUpload = async () => {
+  setIsUploading(true);
+  const validFiles = files.filter(f => f.validationStatus === 'valid');
+  for (const fileId of validFiles.map(f => f.id)) {
+    // Set isUploading: true for this file
+    for (let progress = 0; progress <= 100; progress += 10) {
+      await new Promise(resolve => setTimeout(resolve, 100)); // 100ms per 10%
+      // Update progress state
+    }
+    // Set isUploading: false for this file
+  }
+  setIsUploading(false);
+  setShowSuccess(true);
+  setTimeout(() => router.push('/project-documents'), 2000);
+};
+```
+
+#### Upload Guard
+```tsx
+const handleUpload = () => {
+  if (!selectedProject || !selectedFolder) {
+    alert('Please select a project and destination folder');
+    return;
+  }
+  const validFiles = files.filter(f => f.validationStatus === 'valid');
+  if (validFiles.length === 0) {
+    alert('No valid files to upload');
+    return;
+  }
+  simulateUpload();
+};
+```
+
+#### ProjectSelector
+- Two custom dropdown components (not native `<select>`)
+- Project dropdown always enabled
+- Folder dropdown disabled until project is selected (`disabled={!selectedProject}`)
+- Selected item highlighted with `bg-accent/10`
+- Checkmark icon shown on selected item
+
+#### MetadataPanel
+- **Category**: Custom dropdown with 8 predefined categories
+- **Version**: Free-text input + "Auto" button (auto button is UI-only, no logic)
+- **Tags**: 
+  - Type + Enter or click "Add" to add custom tags
+  - Click suggested tag chips to add them
+  - Click `×` on tag chip to remove
+  - Duplicate tags are prevented
+
+---
+
+### 4.3 Search Results (`/search-results`)
+
+#### User Flow
+1. User types in dashboard SearchBar → navigates to `/search-results?q=query`
+2. Or clicks "Search" in nav → `/search-results` (no query param)
+3. Search results displayed with relevance scores
+4. User can filter by document type, tags, date range
+5. User can sort by relevance, date, or project
+6. User can select multiple results for bulk download
+7. User can save searches for later reuse
+8. Pagination: 10 results per page
+
+#### State Management
+```tsx
+const [searchQuery, setSearchQuery] = useState('structural analysis');
+const [sortBy, setSortBy] = useState<'relevance' | 'date' | 'project'>('relevance');
+const [selectedResults, setSelectedResults] = useState<string[]>([]);
+const [currentPage, setCurrentPage] = useState(1);
+const [filteredResults, setFilteredResults] = useState<SearchResult[]>(mockResults);
+```
+
+#### Filter Logic
+```tsx
+const handleFilterChange = (filters: SearchFilterState) => {
+  let results = [...mockResults];
+  if (filters.documentTypes.length > 0) {
+    results = results.filter(r => filters.documentTypes.includes(r.fileType));
+  }
+  if (filters.tags.length > 0) {
+    results = results.filter(r => r.tags.some(tag => filters.tags.includes(tag)));
+  }
+  setFilteredResults(results);
+  setCurrentPage(1);  // Reset to page 1 on filter change
+};
+```
+
+#### Sort Logic
+```tsx
+const handleSort = (newSortBy: 'relevance' | 'date' | 'project') => {
+  const sorted = [...filteredResults];
+  if (newSortBy === 'relevance') sorted.sort((a, b) => b.relevanceScore - a.relevanceScore);
+  else if (newSortBy === 'date') sorted.sort((a, b) => new Date(b.modifiedDate).getTime() - new Date(a.modifiedDate).getTime());
+  else if (newSortBy === 'project') sorted.sort((a, b) => a.project.localeCompare(b.project));
+  setFilteredResults(sorted);
+};
+```
+
+#### Pagination
+```tsx
+const resultsPerPage = 10;
+const totalPages = Math.ceil(filteredResults.length / resultsPerPage);
+const startIndex = (currentPage - 1) * resultsPerPage;
+const currentResults = filteredResults.slice(startIndex, startIndex + resultsPerPage);
+```
+
+#### Bulk Selection
+- Checkbox on each result card
+- "Select All" toggles all current page results
+- `BulkActions` bar appears when `selectedResults.length > 0`
+- Bulk download logs to console (no real download)
+
+---
+
+### 4.4 Project Documents (`/project-documents`)
+
+#### User Flow
+1. User clicks "Projects" in nav or "View Project" on a ProjectCard
+2. Left sidebar shows hierarchical folder tree
+3. Main area shows documents in selected folder (list or grid view)
+4. Click document row → right preview panel slides in
+5. Click document name → navigate to `/document-details?id={id}`
+6. Select multiple documents → bulk actions toolbar appears
+7. Click "Upload" → UploadModal overlay opens
+
+#### State Management
+```tsx
+const [selectedFolderId, setSelectedFolderId] = useState<string>('root');
+const [selectedDocuments, setSelectedDocuments] = useState<Set<string>>(new Set());
+const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+const [selectedDocument, setSelectedDocument] = useState<DocumentMetadata | null>(null);
+const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+const [isMobileFolderOpen, setIsMobileFolderOpen] = useState(false);
+```
+
+#### Folder Filtering
+```tsx
+const filteredDocuments = allDocuments.filter((doc) => {
+  if (selectedFolderId === 'root') return true;
+  return doc.folderId === selectedFolderId || doc.folderId.startsWith(selectedFolderId);
+});
+```
+
+#### Document Selection (Set-based)
+```tsx
+const handleDocumentSelect = (documentId: string) => {
+  setSelectedDocuments((prev) => {
+    const newSet = new Set(prev);
+    if (newSet.has(documentId)) newSet.delete(documentId);
+    else newSet.add(documentId);
+    return newSet;
+  });
+};
+```
+
+#### Document Click → Preview Panel
+```tsx
+const handleDocumentClick = (documentId: string) => {
+  const doc = allDocuments.find((d) => d.id === documentId);
+  if (doc) {
+    const metadata: DocumentMetadata = {
+      ...doc,
+      tags: ['Engineering', 'Design', 'Technical', 'Q4 2025'],
+      description: 'Comprehensive technical documentation...',
+      versionHistory: [/* 3 versions */],
+    };
+    setSelectedDocument(metadata);
+  }
+};
+```
+
+#### Folder Tree Structure
+```
+All Projects (root)
+├── Bridge Construction 2024 (proj-1)
+│   ├── Design Documents (proj-1-design)
+│   ├── Technical Specifications (proj-1-specs)
+│   └── Progress Reports (proj-1-reports)
+├── Highway Expansion Phase 2 (proj-2)
+│   ├── Blueprints (proj-2-blueprints)
+│   └── Site Surveys (proj-2-surveys)
+└── Water Treatment Facility (proj-3)
+```
+
+---
+
+### 4.5 Document Details (`/document-details`)
+
+#### User Flow
+1. User clicks document from any list → `/document-details?id={id}`
+2. Page shows: active viewers, document preview, comments, metadata, version history, related docs, action buttons
+3. User can add comments (form at bottom of CommentThread)
+4. User can reply to existing comments
+5. User can approve/reject document (role-dependent)
+6. User can download document
+7. User can view version history and compare versions
+
+#### Active Viewers
+```tsx
+interface ActiveViewer {
+  id: string;
+  name: string;
+  avatar: string;
+  alt: string;
+  status: 'viewing' | 'editing';
+}
+// 3 hardcoded viewers shown as avatar stack with status indicator
+```
+
+#### DocumentActions Props
+```tsx
+interface DocumentActionsProps {
+  documentName: string;
+  approvalStatus: 'pending' | 'approved' | 'rejected';
+  userRole: string;
+}
+// Buttons: Download, Share, Approve (if pending + engineer/manager role), Reject
+```
+
+#### CommentThread
+- Nested comments (1 level deep: comment → replies)
+- `isResolved` flag shows resolved badge
+- New comment form at bottom
+- Reply form toggles per comment
+
+#### VersionHistory
+- List of versions with author avatar, date, change description
+- Current version highlighted
+- "Compare" button per non-current version (UI only)
+
+---
+
+### 4.6 User Management (`/user-management`)
+
+#### User Flow
+1. Admin/Manager navigates to User Management (via "More" dropdown in header)
+2. User table shows all users with role, department, status, last activity
+3. Filter by role, department, status; sort by name/role
+4. Select users → BulkActionsBar appears (activate/deactivate/delete)
+5. Click "Create User" → CreateUserModal overlay
+6. Click "Activity Monitor" → slide-in panel with recent activity log
+7. Per-row actions: Edit (console.log), status change dropdown
+
+#### State Management
+```tsx
+const [users, setUsers] = useState<User[]>([]);
+const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
+const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+const [isActivityMonitorOpen, setIsActivityMonitorOpen] = useState(false);
+const [currentPage, setCurrentPage] = useState(1);
+const usersPerPage = 10;
+```
+
+Data is initialized in `useEffect` (not on first render) to avoid SSR issues.
+
+#### Filter Logic
+```tsx
+const handleFilterChange = (filters: FilterOptions) => {
+  let filtered = [...users];
+  if (filters.role !== 'all') filtered = filtered.filter(u => u.role === filters.role);
+  if (filters.department !== 'all') filtered = filtered.filter(u => u.department === filters.department);
+  if (filters.status !== 'all') filtered = filtered.filter(u => u.status === filters.status);
+  if (filters.sortBy === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name));
+  else if (filters.sortBy === 'name-desc') filtered.sort((a, b) => b.name.localeCompare(a.name));
+  else if (filters.sortBy === 'role') filtered.sort((a, b) => a.role.localeCompare(b.role));
+  setFilteredUsers(filtered);
+  setCurrentPage(1);
+};
+```
+
+#### Create User
+```tsx
+const handleCreateUser = (userData: UserFormData) => {
+  const newUser: User = {
+    id: `${users.length + 1}`,
+    ...userData,
+    lastActivity: 'Just now',
+    status: 'active',
+    avatar: 'https://img.rocket.new/...',
+    avatarAlt: 'New user profile photo',
+  };
+  setUsers(prev => [newUser, ...prev]);
+  setFilteredUsers(prev => [newUser, ...prev]);
+};
+```
+
+#### Bulk Actions
+- `handleBulkActivate`: sets `status: 'active'` for all selected user IDs
+- `handleBulkDeactivate`: sets `status: 'inactive'` for all selected user IDs
+- `handleBulkDelete`: filters out selected user IDs from both `users` and `filteredUsers`
+- After any bulk action: `setSelectedUsers([])` to clear selection
+
+#### Pagination
+```tsx
+const usersPerPage = 10;
+const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
+const paginatedUsers = filteredUsers.slice(
+  (currentPage - 1) * usersPerPage,
+  currentPage * usersPerPage
+);
+```
+
+---
+
+### 4.7 Notification Center (`src/components/common/NotificationCenter.tsx`)
+
+#### Props
+```tsx
+interface NotificationCenterProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onNotificationClick?: (notification: Notification) => void;
+}
+```
+
+#### State
+```tsx
+const [notifications, setNotifications] = useState<Notification[]>([/* 4 hardcoded */]);
+const [filter, setFilter] = useState<'all' | 'unread'>('all');
+```
+
+#### Behavior
+- Mobile: full-screen overlay with `bg-black/20` backdrop
+- Desktop: fixed panel `top-20 right-6 w-96 max-h-[600px]`
+- `markAsRead(id)`: sets `read: true` for specific notification
+- `markAllAsRead()`: sets all `read: true`
+- Click notification → `markAsRead` + `onNotificationClick` callback + `onClose`
+- Filter tabs: "All" / "Unread"
+- Empty state: bell icon + message
+
+---
+
+### 4.8 UserRoleIndicator (`src/components/common/UserRoleIndicator.tsx`)
+
+```tsx
+interface UserRoleIndicatorProps {
+  role: string;
+  permissions?: string[];
+  showPermissions?: boolean;
+}
+```
+
+Role → color mapping:
+| Role | Color |
+|---|---|
+| admin | error (red) |
+| manager | warning (amber) |
+| engineer | primary (blue) |
+| reviewer | accent (sky) |
+| viewer | secondary (slate) |
+
+Role → icon mapping: `ShieldCheckIcon`, `UserGroupIcon`, `WrenchScrewdriverIcon`, `DocumentCheckIcon`, `EyeIcon`
+
+---
+
+### 4.9 404 Not Found Page (`src/app/not-found.tsx`)
+
+- Client component using `useRouter`
+- "Go Back" → `window.history.back()`
+- "Back to Home" → `router.push('/')`
+- Large `404` text with `opacity-20` for decorative effect
+
+---
+
+### 4.10 Navigation Between Pages
+
+| From | Action | To |
+|---|---|---|
+| Any page | Header "Dashboard" | `/engineer-dashboard` |
+| Any page | Header "Projects" | `/project-documents` |
+| Any page | Header "Upload" | `/upload-documents` |
+| Any page | Header "Search" | `/search-results` |
+| Any page (admin) | Header "More" → "User Management" | `/user-management` |
+| Dashboard | SearchBar submit | `/search-results?q={query}` |
+| Dashboard | "Filters" button | `/search-results` |
+| Dashboard | QuickUploadZone | `/upload-documents` |
+| Dashboard | ProjectCard "View Project" | `/project-documents?project={id}` |
+| Dashboard | RecentDocumentCard | `/document-details?id={id}` |
+| Dashboard | PendingReviewCard "Review Document" | `/document-details?id={id}` |
+| Upload | Back button | `/project-documents` |
+| Upload | After success | `/project-documents` (2s delay) |
+| Project Docs | Document row click | `/document-details?id={id}` |
+| Root `/` | Redirect | `/engineer-dashboard` |
+
+---
+
+### 4.11 Error Handling Strategy
+
+- **File validation errors**: `alert()` dialogs for missing project/folder selection
+- **Image errors**: `AppImage` falls back to `/assets/images/no_image.png`
+- **Missing icons**: `AppIcon` falls back to `QuestionMarkCircleIcon`
+- **404 routes**: `not-found.tsx` catches all unmatched routes
+- **TypeScript**: `strict: true` in tsconfig; build errors suppressed via `ignoreBuildErrors: true`
+- **No try/catch**: No async data fetching, so no network error handling needed
+
+---
+
+### 4.12 Loading States
+
+- **Hydration skeleton**: All Interactive components render a skeleton UI before `isHydrated = true`
+- **Upload progress**: Per-file progress bar + overall progress in UploadSummary
+- **Image loading**: `animate-pulse bg-gray-200` class on AppImage during load
+- **Search results skeleton**: `animate-pulse` divs shown before hydration
+
+---
+
+### 4.13 Form Validation Rules
+
+| Form | Field | Rule |
+|---|---|---|
+| Upload | Project | Required (alert if missing) |
+| Upload | Folder | Required (alert if missing) |
+| Upload | Files | Must have ≥1 valid file |
+| Upload | File format | Must be in accepted formats list |
+| Upload | File size | Must be ≤ 50MB |
+| MetadataPanel | Tags | No duplicates; trimmed whitespace |
+| MetadataPanel | Version | Optional free text |
+| CreateUserModal | All fields | (implementation in CreateUserModal component) |
+
+---
+
+## REPLICATION CHECKLIST
+
+Follow these steps in order to rebuild the EngiDocs Portal from scratch:
+
+### Phase 1: Project Setup
+
+- [ ] Install Node.js ≥18 LTS
+- [ ] Run `npx create-next-app@14.2.0 engidocs-portal --typescript --tailwind --app --no-src-dir`
+- [ ] Move files into `src/` directory structure (or use `--src-dir` flag)
+- [ ] Set `"dev": "next dev -p 4028"` in `package.json` scripts
+- [ ] Install additional dependencies:
+  ```bash
+  npm install @heroicons/react@^2.2.0 recharts@^2.15.2 @tailwindcss/forms@^0.5.10 @tailwindcss/typography@^0.5.16 tailwindcss-animate@^1.0.7 @dhiwise/component-tagger@^1.0.10
+  ```
+- [ ] Install dev dependencies:
+  ```bash
+  npm install -D @typescript-eslint/eslint-plugin@^8.29.0 @typescript-eslint/parser@^8.29.0 eslint-config-prettier@^10.1.1 eslint-plugin-prettier@^5.2.6 prettier@^3.5.3 @netlify/plugin-nextjs@^5.11.1
+  ```
+
+### Phase 2: Configuration Files
+
+- [ ] Replace `tailwind.config.js` with the full config from Section 1.3 (colors, fonts, shadows, animations)
+- [ ] Replace `tsconfig.json` with config from Section 1.5 (add `@/*` path alias)
+- [ ] Replace `next.config.mjs` with config from Section 1.5 (redirects, image domains, webpack loader)
+- [ ] Create `postcss.config.js`:
+  ```js
+  module.exports = { plugins: { tailwindcss: {}, autoprefixer: {} } }
+  ```
+
+### Phase 3: Global Styles
+
+- [ ] Create `src/styles/tailwind.css` with Google Fonts imports, `@tailwind` directives, and all CSS custom properties (Section 2.2)
+- [ ] Create `src/styles/index.css` that imports `tailwind.css`
+- [ ] Update `src/app/layout.tsx` to import `../styles/index.css`
+
+### Phase 4: Root Layout
+
+- [ ] Create `src/app/layout.tsx`:
+  ```tsx
+  import React from 'react';
+  import '../styles/index.css';
+  export const viewport = { width: 'device-width', initialScale: 1 };
+  export const metadata = { title: 'EngiDocs Portal', description: '...' };
+  export default function RootLayout({ children }) {
+    return <html lang="en"><body>{children}</body></html>;
+  }
+  ```
+
+### Phase 5: Shared UI Components
+
+- [ ] Create `src/components/ui/AppIcon.tsx` (HeroIcons wrapper — Section 2.10)
+- [ ] Create `src/components/ui/AppImage.tsx` (Next.js Image wrapper with fallback — Section 2.10)
+- [ ] Add `public/assets/images/no_image.png` (fallback image)
+
+### Phase 6: Common Layout Components
+
+- [ ] Create `src/components/common/Header.tsx` (fixed nav, mobile menu, notifications — Section 2.11)
+- [ ] Create `src/components/common/ProjectContextNav.tsx` (sticky breadcrumb bar — Section 2.12)
+- [ ] Create `src/components/common/NotificationCenter.tsx` (slide-in panel — Section 4.7)
+- [ ] Create `src/components/common/UserRoleIndicator.tsx` (role badge — Section 4.8)
+
+### Phase 7: Engineer Dashboard Page
+
+- [ ] Create `src/app/engineer-dashboard/page.tsx`
+- [ ] Create `src/app/engineer-dashboard/components/QuickStatsCard.tsx`
+- [ ] Create `src/app/engineer-dashboard/components/ProjectCard.tsx`
+- [ ] Create `src/app/engineer-dashboard/components/RecentDocumentCard.tsx`
+- [ ] Create `src/app/engineer-dashboard/components/PendingReviewCard.tsx`
+- [ ] Create `src/app/engineer-dashboard/components/QuickUploadZone.tsx`
+- [ ] Create `src/app/engineer-dashboard/components/ActivityFeedItem.tsx`
+- [ ] Create `src/app/engineer-dashboard/components/SearchBar.tsx`
+- [ ] Create `src/app/engineer-dashboard/components/EngineerDashboardInteractive.tsx` (main orchestrator with all mock data)
+
+### Phase 8: Upload Documents Page
+
+- [ ] Create `src/app/upload-documents/page.tsx`
+- [ ] Create `src/app/upload-documents/components/UploadZone.tsx`
+- [ ] Create `src/app/upload-documents/components/FileUploadItem.tsx`
+- [ ] Create `src/app/upload-documents/components/ProjectSelector.tsx`
+- [ ] Create `src/app/upload-documents/components/MetadataPanel.tsx`
+- [ ] Create `src/app/upload-documents/components/UploadSummary.tsx`
+- [ ] Create `src/app/upload-documents/components/UploadDocumentsInteractive.tsx`
+
+### Phase 9: Search Results Page
+
+- [ ] Create `src/app/search-results/page.tsx`
+- [ ] Create `src/app/search-results/components/SearchBar.tsx`
+- [ ] Create `src/app/search-results/components/SearchFilters.tsx`
+- [ ] Create `src/app/search-results/components/SearchResultCard.tsx`
+- [ ] Create `src/app/search-results/components/SavedSearches.tsx`
+- [ ] Create `src/app/search-results/components/BulkActions.tsx`
+- [ ] Create `src/app/search-results/components/SearchResultsInteractive.tsx`
+
+### Phase 10: Project Documents Page
+
+- [ ] Create `src/app/project-documents/page.tsx`
+- [ ] Create `src/app/project-documents/components/FolderTree.tsx`
+- [ ] Create `src/app/project-documents/components/DocumentTable.tsx`
+- [ ] Create `src/app/project-documents/components/DocumentToolbar.tsx`
+- [ ] Create `src/app/project-documents/components/DocumentPreviewPanel.tsx`
+- [ ] Create `src/app/project-documents/components/UploadModal.tsx`
+- [ ] Create `src/app/project-documents/components/ProjectDocumentsInteractive.tsx`
+
+### Phase 11: Document Details Page
+
+- [ ] Create `src/app/document-details/page.tsx`
+- [ ] Create `src/app/document-details/components/DocumentPreview.tsx`
+- [ ] Create `src/app/document-details/components/DocumentMetadata.tsx`
+- [ ] Create `src/app/document-details/components/VersionHistory.tsx`
+- [ ] Create `src/app/document-details/components/CommentThread.tsx`
+- [ ] Create `src/app/document-details/components/DocumentActions.tsx`
+- [ ] Create `src/app/document-details/components/RelatedDocuments.tsx`
+- [ ] Create `src/app/document-details/components/ActiveViewers.tsx`
+- [ ] Create `src/app/document-details/components/DocumentDetailsInteractive.tsx`
+
+### Phase 12: User Management Page
+
+- [ ] Create `src/app/user-management/page.tsx`
+- [ ] Create `src/app/user-management/components/UserTableRow.tsx`
+- [ ] Create `src/app/user-management/components/UserFilters.tsx`
+- [ ] Create `src/app/user-management/components/CreateUserModal.tsx`
+- [ ] Create `src/app/user-management/components/BulkActionsBar.tsx`
+- [ ] Create `src/app/user-management/components/ActivityMonitor.tsx`
+- [ ] Create `src/app/user-management/components/UserManagementInteractive.tsx`
+
+### Phase 13: 404 Page
+
+- [ ] Create `src/app/not-found.tsx` (Section 4.9)
+
+### Phase 14: Verify & Run
+
+- [ ] Run `npm run type-check` — should pass (or `ignoreBuildErrors: true` suppresses)
+- [ ] Run `npm run dev` — app starts on port 4028
+- [ ] Visit `http://localhost:4028` — should redirect to `/engineer-dashboard`
+- [ ] Verify all 6 routes load: `/engineer-dashboard`, `/upload-documents`, `/search-results`, `/project-documents`, `/document-details`, `/user-management`
+- [ ] Verify mobile responsive layout at 375px and 768px widths
+- [ ] Verify drag-and-drop on upload zones
+- [ ] Verify navigation between all pages
+- [ ] Run `npm run build` — should complete without errors
+
+### Phase 15: Key Implementation Patterns to Replicate
+
+- [ ] **Hydration guard**: Every Interactive component must use `isHydrated` state + `useEffect` + skeleton fallback
+- [ ] **`'use client'`**: Add to all Interactive components and any component using hooks/events
+- [ ] **Path alias**: Use `@/components/...` and `@/app/...` (not relative paths)
+- [ ] **CSS variables**: All colors must reference `var(--color-*)` tokens, not hardcoded hex
+- [ ] **Tailwind semantic tokens**: Use `bg-primary`, `text-foreground`, `border-border` etc.
+- [ ] **AppIcon**: Never import HeroIcons directly — always use `<Icon name="..." />`
+- [ ] **AppImage**: Never use `<img>` or `<Image>` directly — always use `<AppImage src="..." alt="..." />`
+- [ ] **TypeScript interfaces**: Every component must have a typed `Props` interface
+- [ ] **Optional chaining**: Use `data?.property` throughout to prevent null errors
+- [ ] **Mock data**: Define all data as `const` arrays inside the Interactive component
+- [ ] **No external state management**: No Redux, Zustand, or Context — use `useState` only
+- [ ] **No API calls**: No `fetch`, `axios`, SWR, or React Query — all data is static
+
+---
+
+*End of EngiDocs Portal Documentation*

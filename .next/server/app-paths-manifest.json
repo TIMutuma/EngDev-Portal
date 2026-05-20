@@ -1,0 +1,7 @@
+{
+  "/project-documents/page": "app/project-documents/page.js",
+  "/document-details/page": "app/document-details/page.js",
+  "/engineer-dashboard/page": "app/engineer-dashboard/page.js",
+  "/search-results/page": "app/search-results/page.js",
+  "/upload-documents/page": "app/upload-documents/page.js"
+}
